@@ -3,135 +3,245 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Fire Dashboard - Test</title>
+<title>Fire Dashboard</title>
 <style>
-  html, body {
-    margin: 0; padding: 0; height: 100%; overflow: hidden;
-    background: #0d1117; color: #e6edf3;
-    font-family: -apple-system, "Roboto", "Helvetica Neue", Arial, sans-serif;
+  /* 1rem = 16px on the tablet's 1024x600 screen, and scales from there */
+  html { font-size: min(1.5625vw, 2.6667vh); }
+  html, body { margin: 0; height: 100%; overflow: hidden; }
+  body {
+    background: #0c1524; color: #eef3fb;
+    font-family: Roboto, "Helvetica Neue", Arial, sans-serif;
     -webkit-user-select: none; user-select: none;
+    display: flex; flex-direction: column; box-sizing: border-box;
+    padding: 1.6rem 2rem .8rem;
   }
-  .wrap {
-    height: 100%; display: -webkit-box; display: -webkit-flex; display: flex;
-    -webkit-flex-direction: column; flex-direction: column;
-    -webkit-box-pack: center; -webkit-justify-content: center; justify-content: center;
-    -webkit-box-align: center; -webkit-align-items: center; align-items: center;
-    text-align: center;
-  }
-  .test {
-    font-size: 24vmin; font-weight: 800; letter-spacing: 2vmin; line-height: 1;
-    color: #3fb950;
-  }
-  .sub { font-size: 4vmin; color: #8b949e; margin-top: 2vmin; }
-  .clock { font-size: 9vmin; font-weight: 600; margin-top: 5vmin; }
-  .date { font-size: 4vmin; color: #8b949e; margin-top: 1vmin; }
-  .status {
-    position: absolute; left: 0; right: 0; bottom: 2.5vmin;
-    font-size: 2.6vmin; color: #6e7681; text-align: center;
-  }
-  .status span { margin: 0 1.5vmin; white-space: nowrap; }
-  .dot {
-    display: inline-block; width: 1.8vmin; height: 1.8vmin; border-radius: 50%;
-    background: #3fb950; vertical-align: middle; margin-right: 1vmin;
-  }
-  .dot.off { background: #f85149; }
-  .beat { -webkit-animation: beat 2s infinite; animation: beat 2s infinite; }
-  @-webkit-keyframes beat { 0%,100% { opacity: 1; } 50% { opacity: .25; } }
-  @keyframes beat { 0%,100% { opacity: 1; } 50% { opacity: .25; } }
+  .num { font-variant-numeric: tabular-nums; }
+  .mute { color: #9fb0c9; }
+
+  .top { display: flex; justify-content: space-between; align-items: center; }
+  .clock { font-size: 7.4rem; font-weight: 300; line-height: .95; letter-spacing: -.03em; }
+  .clock small { font-size: 2rem; font-weight: 400; letter-spacing: 0; margin-left: .5rem; color: #9fb0c9; }
+  .date { font-size: 1.75rem; margin-top: .5rem; color: #c9d5e8; }
+  .now { display: flex; align-items: center; }
+  .now svg { width: 7.5rem; height: 7.5rem; margin-right: 1.2rem; }
+  .temp { font-size: 5.6rem; font-weight: 400; line-height: .95; letter-spacing: -.03em; }
+  .cond { font-size: 1.5rem; margin-top: .4rem; }
+  .feels { font-size: 1.15rem; margin-top: .25rem; }
+
+  .days { display: flex; margin: 1.5rem 0 1.4rem; border-top: 1px solid #24344f; border-bottom: 1px solid #24344f; }
+  .day { flex: 1; display: flex; align-items: center; justify-content: center; padding: .8rem 0; }
+  .day + .day { border-left: 1px solid #24344f; }
+  .day svg { width: 3.1rem; height: 3.1rem; margin-right: .7rem; }
+  .day b { display: block; font-size: 1.1rem; font-weight: 500; color: #c9d5e8; }
+  .day .hl { font-size: 1.4rem; font-weight: 500; margin: .1rem 0; white-space: nowrap; }
+  .day .hl i { font-style: normal; font-weight: 400; color: #9fb0c9; margin-left: .4rem; }
+  .day .rain { font-size: 1rem; color: #7cc4ff; }
+
+  .count { flex: 1; display: flex; min-height: 0; }
+  .tile { flex: 1; background: #16233a; border-radius: .9rem; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; }
+  .tile + .tile { margin-left: 1rem; }
+  .tile .n { font-size: 4.9rem; font-weight: 500; line-height: 1; letter-spacing: -.02em; }
+  .tile .n.word { font-size: 3.2rem; line-height: 4.9rem; letter-spacing: 0; }
+  .tile .u { font-size: 1.1rem; color: #9fb0c9; min-height: 1.3rem; }
+  .tile .t { font-size: 1.5rem; font-weight: 500; margin-top: .5rem; }
+  .tile .d { font-size: 1.1rem; color: #9fb0c9; margin-top: .1rem; }
+
+  .foot { display: flex; justify-content: space-between; font-size: .9rem; color: #8496b2; margin-top: .8rem; }
+  .bad { color: #ffb454; }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <div class="test">TEST</div>
-  <div class="sub">Version 2 &middot; this page updated itself</div>
-  <div class="clock" id="clock">--:--:--</div>
-  <div class="date" id="date">&nbsp;</div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <g id="sunshape"><circle cx="32" cy="32" r="12" fill="#ffc94d"/><g stroke="#ffc94d" stroke-width="4" stroke-linecap="round"><path d="M32 6v7M32 51v7M6 32h7M51 32h7M13.6 13.6l5 5M45.4 45.4l5 5M50.4 13.6l-5 5M18.6 45.4l-5 5"/></g></g>
+  <path id="moonshape" d="M42 40A19 19 0 0 1 26 13a20 20 0 1 0 25 25 19 19 0 0 1-9 2z" fill="#d7e0f2"/>
+  <path id="cloudshape" d="M19 50a11 11 0 0 1-1-22 15 15 0 0 1 29-2 12 12 0 0 1 0 24z"/>
+  <symbol id="i-sun" viewBox="0 0 64 64"><use href="#sunshape"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 64 64"><use href="#moonshape"/></symbol>
+  <symbol id="i-partsun" viewBox="0 0 64 64"><g transform="translate(16 -6) scale(.8)"><use href="#sunshape"/></g><use href="#cloudshape" fill="#c6d2e6" transform="translate(0 6)"/></symbol>
+  <symbol id="i-partmoon" viewBox="0 0 64 64"><g transform="translate(20 -5) scale(.75)"><use href="#moonshape"/></g><use href="#cloudshape" fill="#a9b8d1" transform="translate(0 6)"/></symbol>
+  <symbol id="i-cloud" viewBox="0 0 64 64"><use href="#cloudshape" fill="#b4c2d9"/></symbol>
+  <symbol id="i-fog" viewBox="0 0 64 64"><use href="#cloudshape" fill="#b4c2d9" transform="translate(0 -10)"/><path d="M12 47h40M18 56h30" stroke="#8fa1bd" stroke-width="4" stroke-linecap="round"/></symbol>
+  <symbol id="i-rain" viewBox="0 0 64 64"><use href="#cloudshape" fill="#b4c2d9" transform="translate(0 -9)"/><path d="M22 47l-3 9M33 47l-3 9M44 47l-3 9" stroke="#5db4ff" stroke-width="4" stroke-linecap="round"/></symbol>
+  <symbol id="i-snow" viewBox="0 0 64 64"><use href="#cloudshape" fill="#b4c2d9" transform="translate(0 -9)"/><g fill="#fff"><circle cx="20" cy="50" r="3"/><circle cx="32" cy="56" r="3"/><circle cx="44" cy="50" r="3"/></g></symbol>
+  <symbol id="i-storm" viewBox="0 0 64 64"><use href="#cloudshape" fill="#97a7c2" transform="translate(0 -9)"/><path d="M34 38l-9 13h7l-3 11 11-15h-7l4-9z" fill="#ffc94d"/></symbol>
+</defs></svg>
+
+<div class="top">
+  <div>
+    <div class="clock num"><span id="time">--:--</span><small id="ampm"></small></div>
+    <div class="date" id="date">&nbsp;</div>
+  </div>
+  <div class="now" id="now"><div class="mute cond">Loading weather…</div></div>
 </div>
-<div class="status">
-  <span><i class="dot beat" id="netdot"></i><b id="net">online</b></span>
-  <span>Version <b id="ver"></b></span>
-  <span>Loaded <b id="loaded"></b></span>
-  <span>Screen <b id="screen"></b></span>
-  <span id="battwrap" style="display:none">Battery <b id="batt"></b></span>
-</div>
+<div class="days" id="days"></div>
+<div class="count" id="count"></div>
+<div class="foot"><span id="wx">Weather by Open-Meteo</span><span id="sys"></span></div>
 
 <script>
 (function () {
-  // Bump this (and version.json) whenever the page changes. The tablet
-  // checks version.json every few minutes and reloads itself on a change.
-  var PAGE_VERSION = "2";
-  var CHECK_EVERY_MS = 5 * 60 * 1000;        // look for an update every 5 min
-  var HARD_RELOAD_MS = 6 * 60 * 60 * 1000;   // full refresh every 6 h (keeps an old tablet's memory fresh)
+  // Bump this AND version.json whenever the page changes. The tablet checks
+  // version.json every few minutes and reloads itself when the number moves.
+  var PAGE_VERSION = "3";
+  var CHECK_EVERY_MS = 5 * 60 * 1000;
+  var WEATHER_EVERY_MS = 15 * 60 * 1000;
+  var HARD_RELOAD_MS = 6 * 60 * 60 * 1000;
+
+  // This page is public, so the location and any personal dates are NOT in it.
+  // The tablet passes them in its own start address, after "#c=", as base64url
+  // JSON: {"lat":0,"lon":0,"events":[{"t":"Trip","d":"2030-01-01","end":"2030-01-05"}]}
+  // The part after # never leaves the device. A copy is kept in local storage.
+  function loadConfig() {
+    var m = /[#&]c=([A-Za-z0-9_-]+)/.exec(location.hash);
+    if (m) {
+      try {
+        var raw = atob(m[1].replace(/-/g, "+").replace(/_/g, "/"));
+        var c = JSON.parse(decodeURIComponent(escape(raw)));
+        try { localStorage.setItem("cfg", JSON.stringify(c)); } catch (e) {}
+        return c;
+      } catch (e) {}
+    }
+    try { return JSON.parse(localStorage.getItem("cfg")) || {}; } catch (e) { return {}; }
+  }
+  var cfg = loadConfig();
+
+  // Public dates. "MM-DD" repeats every year; "YYYY-MM-DD" happens once.
+  var EVENTS = [
+    { t: "Christmas", d: "12-25" },
+    { t: "New Year's Day", d: "01-01" },
+    { t: "Super Bowl", d: "2027-02-14" },
+    { t: "Fourth of July", d: "07-04" },
+    { t: "Halloween", d: "10-31" }
+  ].concat(cfg.events || []);
+  var COLORS = ["#ff8a80", "#ffd166", "#6fe0b0", "#8ab8ff"];
 
   var DAYS = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
   var MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
-
   function $(id) { return document.getElementById(id); }
   function pad(n) { return (n < 10 ? "0" : "") + n; }
+  function hm(d) { return (d.getHours() % 12 || 12) + ":" + pad(d.getMinutes()); }
+  function ap(d) { return d.getHours() >= 12 ? "PM" : "AM"; }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function ymd(s) { var p = s.split("-"); return new Date(+p[0], p[1] - 1, +p[2]); }
+  function daysBetween(a, b) { return Math.round((b - a) / 864e5); }   // both at local midnight; round absorbs DST
 
-  function timeStr(d, withSeconds) {
-    var h = d.getHours(), ampm = h >= 12 ? "PM" : "AM";
-    h = h % 12; if (h === 0) h = 12;
-    return h + ":" + pad(d.getMinutes()) + (withSeconds ? ":" + pad(d.getSeconds()) : "") + " " + ampm;
-  }
-
+  /* ---- clock and countdowns ---- */
+  var lastMin = "", lastDay = "";
   function tick() {
-    var d = new Date();
-    $("clock").textContent = timeStr(d, true);
-    $("date").textContent = DAYS[d.getDay()] + ", " + MONTHS[d.getMonth()] + " " + d.getDate() + ", " + d.getFullYear();
+    var d = new Date(), k = hm(d) + ap(d);
+    if (k === lastMin) return;
+    lastMin = k;
+    $("time").textContent = hm(d);
+    $("ampm").textContent = ap(d);
+    if (d.toDateString() !== lastDay) {
+      lastDay = d.toDateString();
+      $("date").textContent = DAYS[d.getDay()] + ", " + MONTHS[d.getMonth()] + " " + d.getDate();
+      drawCountdowns(d);
+    }
+  }
+  function drawCountdowns(now) {
+    var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    var list = EVENTS.map(function (e) {
+      var start, end;
+      if (e.d.length === 5) {
+        start = ymd(today.getFullYear() + "-" + e.d);
+        if (start < today) start = ymd(today.getFullYear() + 1 + "-" + e.d);
+      } else { start = ymd(e.d); }
+      end = e.end ? ymd(e.end) : start;
+      return { t: e.t, start: start, end: end, n: daysBetween(today, start) };
+    }).filter(function (e) { return e.end >= today; })
+      .sort(function (a, b) { return a.start - b.start; }).slice(0, 4);
+    $("count").innerHTML = list.map(function (e, i) {
+      var word = e.n === 0 ? "Today" : e.n < 0 ? "Now" : "";
+      return '<div class="tile"><div class="n num' + (word ? " word" : "") + '" style="color:' + COLORS[i] + '">' + (word || e.n) + '</div>' +
+        '<div class="u">' + (word ? "" : e.n === 1 ? "day" : "days") + '</div><div class="t">' + esc(e.t) + '</div>' +
+        '<div class="d">' + DAYS[e.start.getDay()].slice(0, 3) + ", " + MONTHS[e.start.getMonth()].slice(0, 3) + " " + e.start.getDate() + "</div></div>";
+    }).join("");
   }
 
-  function showScreen() {
-    $("screen").textContent = window.innerWidth + "\u00d7" + window.innerHeight +
-      (window.devicePixelRatio && window.devicePixelRatio !== 1 ? " @" + window.devicePixelRatio + "x" : "");
+  /* ---- weather ---- */
+  function look(code, day) {
+    if (code === 0) return [day ? "sun" : "moon", day ? "Sunny" : "Clear"];
+    if (code === 1) return [day ? "partsun" : "partmoon", day ? "Mostly sunny" : "Mostly clear"];
+    if (code === 2) return [day ? "partsun" : "partmoon", "Partly cloudy"];
+    if (code === 3) return ["cloud", "Cloudy"];
+    if (code === 45 || code === 48) return ["fog", "Fog"];
+    if (code >= 51 && code <= 55) return ["rain", "Drizzle"];
+    if (code === 56 || code === 57 || code === 66 || code === 67) return ["rain", "Freezing rain"];
+    if (code >= 61 && code <= 65) return ["rain", code === 65 ? "Heavy rain" : "Rain"];
+    if (code >= 71 && code <= 77) return ["snow", "Snow"];
+    if (code >= 80 && code <= 82) return ["rain", "Showers"];
+    if (code === 85 || code === 86) return ["snow", "Snow showers"];
+    if (code >= 95) return ["storm", "Thunderstorms"];
+    return ["cloud", "Cloudy"];
   }
-
-  function setNet(online) {
-    $("net").textContent = online ? "online" : "offline";
-    $("netdot").className = "dot beat" + (online ? "" : " off");
+  function icon(n) { return '<svg aria-hidden="true"><use href="#i-' + n + '"/></svg>'; }
+  function deg(n) { return Math.round(n) + "°"; }
+  var weatherAt = null;
+  function drawWeather(w) {
+    var c = w.current, d = w.daily, l = look(c.weather_code, c.is_day);
+    $("now").innerHTML = icon(l[0]) + '<div><div class="temp num">' + deg(c.temperature_2m) + '</div><div class="cond">' + l[1] +
+      '</div><div class="feels mute">Feels like ' + deg(c.apparent_temperature) + " · Wind " + Math.round(c.wind_speed_10m) + " mph</div></div>";
+    $("days").innerHTML = d.time.map(function (t, i) {
+      var r = d.precipitation_probability_max[i];
+      return '<div class="day">' + icon(look(d.weather_code[i], 1)[0]) + "<div><b>" + (i ? DAYS[ymd(t).getDay()].slice(0, 3) : "Today") +
+        '</b><div class="hl num">' + deg(d.temperature_2m_max[i]) + "<i>" + deg(d.temperature_2m_min[i]) + '</i></div><div class="rain num">' + (r == null ? "" : r + "% rain") + "</div></div></div>";
+    }).join("");
   }
-
-  function checkForUpdate() {
-    var xhr = new XMLHttpRequest();
-    xhr.open("GET", "version.json?t=" + Date.now(), true);
-    xhr.timeout = 15000;
-    xhr.onload = function () {
-      if (xhr.status !== 200) return;
-      setNet(true);
-      try {
-        var v = JSON.parse(xhr.responseText).version;
-        if (v && String(v) !== PAGE_VERSION) { location.reload(); }
-      } catch (e) {}
+  function weatherNote(failed) {
+    var el = $("wx");
+    el.className = failed ? "bad" : "";
+    el.textContent = !weatherAt ? (failed ? "Can't reach the weather service. Trying again soon." : "Weather by Open-Meteo")
+      : "Weather by Open-Meteo · " + (failed ? "couldn't refresh, last updated " : "updated ") + hm(weatherAt) + " " + ap(weatherAt);
+  }
+  function getWeather() {
+    if (typeof cfg.lat !== "number" || typeof cfg.lon !== "number") {
+      $("now").innerHTML = '<div class="mute cond">No location set on this device</div>';
+      return;
+    }
+    var x = new XMLHttpRequest();
+    x.open("GET", "https://api.open-meteo.com/v1/forecast?latitude=" + cfg.lat + "&longitude=" + cfg.lon +
+      "&current=temperature_2m,apparent_temperature,weather_code,is_day,wind_speed_10m" +
+      "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max" +
+      "&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=auto&forecast_days=5", true);
+    x.timeout = 20000;
+    function fail() { weatherNote(true); setTimeout(getWeather, 2 * 60 * 1000); }
+    x.onload = function () {
+      try { drawWeather(JSON.parse(x.responseText)); } catch (e) { return fail(); }
+      weatherAt = new Date(); weatherNote(false); setTimeout(getWeather, WEATHER_EVERY_MS);
     };
-    xhr.onerror = xhr.ontimeout = function () { setNet(false); };
-    xhr.send();
+    x.onerror = x.ontimeout = fail;
+    x.send();
   }
 
-  $("ver").textContent = PAGE_VERSION;
-  $("loaded").textContent = timeStr(new Date(), false);
-  showScreen();
-  tick();
-  setInterval(tick, 1000);
-  window.addEventListener("resize", showScreen);
-  window.addEventListener("online", function () { setNet(true); });
-  window.addEventListener("offline", function () { setNet(false); });
-  setNet(navigator.onLine !== false);
-
-  setInterval(checkForUpdate, CHECK_EVERY_MS);
-  setTimeout(function () { location.reload(); }, HARD_RELOAD_MS);
-
-  // Battery readout, if the tablet's browser offers it (useful later for the 20-80% plan)
-  if (navigator.getBattery) {
-    navigator.getBattery().then(function (b) {
-      function showBatt() {
-        $("batt").textContent = Math.round(b.level * 100) + "%" + (b.charging ? " (charging)" : "");
-        $("battwrap").style.display = "";
-      }
-      showBatt();
-      b.addEventListener("levelchange", showBatt);
-      b.addEventListener("chargingchange", showBatt);
-    })["catch"](function () {});
+  /* ---- self-update and status ---- */
+  var batt = "", online = true;
+  function showSys() {
+    $("sys").innerHTML = (online ? "" : '<span class="bad">Offline · </span>') + (batt ? batt + " · " : "") + "v" + PAGE_VERSION;
   }
+  function checkForUpdate(then) {
+    var x = new XMLHttpRequest();
+    x.open("GET", "version.json?t=" + Date.now(), true);
+    x.timeout = 15000;
+    x.onload = function () {
+      if (x.status !== 200) return;
+      online = true; showSys();
+      if (then) return then();
+      try { var v = JSON.parse(x.responseText).version; if (v && String(v) !== PAGE_VERSION) location.reload(); } catch (e) {}
+    };
+    x.onerror = x.ontimeout = function () { online = false; showSys(); };
+    x.send();
+  }
+  if (navigator.getBattery) navigator.getBattery().then(function (b) {
+    function s() { batt = "Battery " + Math.round(b.level * 100) + "%" + (b.charging ? ", charging" : ""); showSys(); }
+    s(); b.addEventListener("levelchange", s); b.addEventListener("chargingchange", s);
+  })["catch"](function () {});
+
+  tick(); setInterval(tick, 1000);
+  showSys(); getWeather();
+  setInterval(function () { checkForUpdate(); }, CHECK_EVERY_MS);
+  // Full refresh now and then keeps an old tablet's memory fresh, but only when
+  // the site answers, so a Wi-Fi drop can't replace the page with an error.
+  setInterval(function () { checkForUpdate(function () { location.reload(); }); }, HARD_RELOAD_MS);
 })();
 </script>
 </body>
