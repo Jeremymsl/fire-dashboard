@@ -43,7 +43,7 @@
 <body>
 <div class="wrap">
   <div class="test">TEST</div>
-  <div class="sub">Fire 7 dashboard &middot; page is live</div>
+  <div class="sub">Version 2 &middot; this page updated itself</div>
   <div class="clock" id="clock">--:--:--</div>
   <div class="date" id="date">&nbsp;</div>
 </div>
@@ -59,7 +59,7 @@
 (function () {
   // Bump this (and version.json) whenever the page changes. The tablet
   // checks version.json every few minutes and reloads itself on a change.
-  var PAGE_VERSION = "1";
+  var PAGE_VERSION = "2";
   var CHECK_EVERY_MS = 5 * 60 * 1000;        // look for an update every 5 min
   var HARD_RELOAD_MS = 6 * 60 * 60 * 1000;   // full refresh every 6 h (keeps an old tablet's memory fresh)
 
