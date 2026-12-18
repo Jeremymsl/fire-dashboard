@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Fire Dashboard - Test</title>
+<style>
+  html, body {
+    margin: 0; padding: 0; height: 100%; overflow: hidden;
+    background: #0d1117; color: #e6edf3;
+    font-family: -apple-system, "Roboto", "Helvetica Neue", Arial, sans-serif;
+    -webkit-user-select: none; user-select: none;
+  }
+  .wrap {
+    height: 100%; display: -webkit-box; display: -webkit-flex; display: flex;
+    -webkit-flex-direction: column; flex-direction: column;
+    -webkit-box-pack: center; -webkit-justify-content: center; justify-content: center;
+    -webkit-box-align: center; -webkit-align-items: center; align-items: center;
+    text-align: center;
+  }
+  .test {
+    font-size: 24vmin; font-weight: 800; letter-spacing: 2vmin; line-height: 1;
+    color: #3fb950;
+  }
+  .sub { font-size: 4vmin; color: #8b949e; margin-top: 2vmin; }
+  .clock { font-size: 9vmin; font-weight: 600; margin-top: 5vmin; }
+  .date { font-size: 4vmin; color: #8b949e; margin-top: 1vmin; }
+  .status {
+    position: absolute; left: 0; right: 0; bottom: 2.5vmin;
+    font-size: 2.6vmin; color: #6e7681; text-align: center;
+  }
+  .status span { margin: 0 1.5vmin; white-space: nowrap; }
+  .dot {
+    display: inline-block; width: 1.8vmin; height: 1.8vmin; border-radius: 50%;
+    background: #3fb950; vertical-align: middle; margin-right: 1vmin;
+  }
+  .dot.off { background: #f85149; }
+  .beat { -webkit-animation: beat 2s infinite; animation: beat 2s infinite; }
+  @-webkit-keyframes beat { 0%,100% { opacity: 1; } 50% { opacity: .25; } }
+  @keyframes beat { 0%,100% { opacity: 1; } 50% { opacity: .25; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="test">TEST</div>
+  <div class="sub">Fire 7 dashboard &middot; page is live</div>
+  <div class="clock" id="clock">--:--:--</div>
+  <div class="date" id="date">&nbsp;</div>
+</div>
+<div class="status">
+  <span><i class="dot beat" id="netdot"></i><b id="net">online</b></span>
+  <span>Version <b id="ver"></b></span>
+  <span>Loaded <b id="loaded"></b></span>
+  <span>Screen <b id="screen"></b></span>
+  <span id="battwrap" style="display:none">Battery <b id="batt"></b></span>
+</div>
+
+<script>
+(function () {
+  // Bump this (and version.json) whenever the page changes. The tablet
+  // checks version.json every few minutes and reloads itself on a change.
+  var PAGE_VERSION = "1";
+  var CHECK_EVERY_MS = 5 * 60 * 1000;        // look for an update every 5 min
+  var HARD_RELOAD_MS = 6 * 60 * 60 * 1000;   // full refresh every 6 h (keeps an old tablet's memory fresh)
+
+  var DAYS = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+  var MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+
+  function $(id) { return document.getElementById(id); }
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+
+  function timeStr(d, withSeconds) {
+    var h = d.getHours(), ampm = h >= 12 ? "PM" : "AM";
+    h = h % 12; if (h === 0) h = 12;
+    return h + ":" + pad(d.getMinutes()) + (withSeconds ? ":" + pad(d.getSeconds()) : "") + " " + ampm;
+  }
+
+  function tick() {
+    var d = new Date();
+    $("clock").textContent = timeStr(d, true);
+    $("date").textContent = DAYS[d.getDay()] + ", " + MONTHS[d.getMonth()] + " " + d.getDate() + ", " + d.getFullYear();
+  }
+
+  function showScreen() {
+    $("screen").textContent = window.innerWidth + "\u00d7" + window.innerHeight +
+      (window.devicePixelRatio && window.devicePixelRatio !== 1 ? " @" + window.devicePixelRatio + "x" : "");
+  }
+
+  function setNet(online) {
+    $("net").textContent = online ? "online" : "offline";
+    $("netdot").className = "dot beat" + (online ? "" : " off");
+  }
+
+  function checkForUpdate() {
+    var xhr = new XMLHttpRequest();
+    xhr.open("GET", "version.json?t=" + Date.now(), true);
+    xhr.timeout = 15000;
+    xhr.onload = function () {
+      if (xhr.status !== 200) return;
+      setNet(true);
+      try {
+        var v = JSON.parse(xhr.responseText).version;
+        if (v && String(v) !== PAGE_VERSION) { location.reload(); }
+      } catch (e) {}
+    };
+    xhr.onerror = xhr.ontimeout = function () { setNet(false); };
+    xhr.send();
+  }
+
+  $("ver").textContent = PAGE_VERSION;
+  $("loaded").textContent = timeStr(new Date(), false);
+  showScreen();
+  tick();
+  setInterval(tick, 1000);
+  window.addEventListener("resize", showScreen);
+  window.addEventListener("online", function () { setNet(true); });
+  window.addEventListener("offline", function () { setNet(false); });
+  setNet(navigator.onLine !== false);
+
+  setInterval(checkForUpdate, CHECK_EVERY_MS);
+  setTimeout(function () { location.reload(); }, HARD_RELOAD_MS);
+
+  // Battery readout, if the tablet's browser offers it (useful later for the 20-80% plan)
+  if (navigator.getBattery) {
+    navigator.getBattery().then(function (b) {
+      function showBatt() {
+        $("batt").textContent = Math.round(b.level * 100) + "%" + (b.charging ? " (charging)" : "");
+        $("battwrap").style.display = "";
+      }
+      showBatt();
+      b.addEventListener("levelchange", showBatt);
+      b.addEventListener("chargingchange", showBatt);
+    })["catch"](function () {});
+  }
+})();
+</script>
+</body>
+</html>
